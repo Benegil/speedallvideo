@@ -106,6 +106,6 @@ const MP4 = join(HERE, 'speedallvideo-demo.mp4');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(FR, 'list.txt'), '-i', join(FR, 'son.wav'), '-vf', 'fps=30,format=yuv420p',
   '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', MP4]);
 // GIF : la carte de fin reste 10 s, puis la boucle repart
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', MP4, '-vf', 'fps=10,scale=560:-1:flags=lanczos,tpad=stop_mode=clone:stop_duration=10,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', MP4, '-vf', 'fps=10,scale=640:-1:flags=lanczos,tpad=stop_mode=clone:stop_duration=10,split[a][b];[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
   join(HERE, 'speedallvideo-demo.gif')]);
 console.log(JSON.stringify({ frames: frames.length, duree: (frames.at(-1).ts - t0).toFixed(1), flash: (marks.flash - t0).toFixed(2), fin: (marks.end - t0).toFixed(2) }));
