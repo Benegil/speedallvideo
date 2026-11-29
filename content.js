@@ -230,11 +230,31 @@ function clipRect(target) {
     return { top, left, bottom, right };
 }
 
+/* Cible recouverte par une autre partie de la page ? Ex : Civitai ouvre une
+   image dans une couche position:absolute posée PAR-DESSUS la galerie, qui
+   reste chargée dessous : les badges de toutes les vidéos de la galerie
+   s'affichaient sur la page de l'image. On sonde un point : l'élément trouvé
+   et la vidéo ont un ancêtre commun. Commandes du lecteur, titre d'une
+   vignette… : cet ancêtre (le lecteur, la carte) a à peu près la taille de la
+   vidéo. Couche d'une autre page : l'ancêtre commun est la page entière. */
+function coveredAt(target, x, y) {
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    const el = document.elementFromPoint(x, y);
+    if (!el || el === target || holds(el, target) || holds(target, el)) return false;
+    let a = el;
+    while (a && !holds(a, target)) a = up(a);
+    if (!a || a === document.body || a === document.documentElement) return true;
+    const ar = a.getBoundingClientRect(), tr = target.getBoundingClientRect();
+    return ar.width * ar.height > 4 * tr.width * tr.height;
+}
+
 function place(o, target) { // cale l'overlay sur la partie visible de la cible
     const c = clipRect(target);
     const top = c.bottom > c.top ? visibleTop(target, c) : c.top;
     const h = c.bottom - top, w = c.right - c.left;
-    o.style.visibility = h < 20 || w < 40 ? 'hidden' : ''; // cible (quasi) masquée : pas de badge
+    const hidden = h < 20 || w < 40 || getComputedStyle(target).visibility === 'hidden' ||
+        (coveredAt(target, c.right - 24, top + 4) && coveredAt(target, (c.left + c.right) / 2, (top + c.bottom) / 2));
+    o.style.visibility = hidden ? 'hidden' : ''; // cible (quasi) masquée ou recouverte : pas de badge
     o.style.width = Math.max(0, w) + 'px';
     o.style.height = Math.max(0, h) + 'px';
     o.style.top = top + 'px';
