@@ -15,3 +15,5 @@ CHANGELOG.md
 *.xpi
 exclude.txt
 cle*.txt
+chrome/*
+PRIVACY.md
