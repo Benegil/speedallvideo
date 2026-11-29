@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="c" width="960" height="540"></canvas>
+<script>
+/* Hamster original dessiné pour la vidéo de démo SpeedAllVideo.
+   draw(t) : image à l'instant t (s). Boucle parfaite de LOOP secondes. */
+const LOOP = 4, c = document.getElementById('c'), x = c.getContext('2d');
+const W = 960, H = 540, CX = 520, CY = 270, R = 200;
+function bg() {
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffe9c7'); g.addColorStop(1, '#ffd59a');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // fenêtre au mur
+  x.fillStyle = '#bfe6ff'; x.fillRect(70, 60, 170, 130); x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(70, 60, 170, 130);
+  x.beginPath(); x.moveTo(155, 60); x.lineTo(155, 190); x.moveTo(70, 125); x.lineTo(240, 125); x.stroke();
+  // biberon
+  x.fillStyle = 'rgba(120,200,255,.55)'; x.fillRect(820, 90, 46, 150); x.fillStyle = '#4aa3df'; x.fillRect(820, 170, 46, 70);
+  x.fillStyle = '#e74c3c'; x.fillRect(816, 82, 54, 16); x.fillStyle = '#999'; x.fillRect(838, 240, 10, 40);
+  // litière
+  x.fillStyle = '#f3c77b'; x.fillRect(0, H - 60, W, 60);
+  for (let i = 0; i < 70; i++) { x.fillStyle = i % 2 ? '#e8b65e' : '#fbd898'; x.fillRect((i * 137) % W, H - 55 + (i * 29) % 45, 18, 7); }
+}
+function wheel(a) {
+  // pied
+  x.fillStyle = '#7f8c8d'; x.beginPath(); x.moveTo(CX - 18, CY); x.lineTo(CX - 110, H - 40); x.lineTo(CX - 80, H - 40); x.lineTo(CX, CY + 20);
+  x.lineTo(CX + 80, H - 40); x.lineTo(CX + 110, H - 40); x.lineTo(CX + 18, CY); x.fill();
+  x.lineWidth = 18; x.strokeStyle = '#3498db'; x.beginPath(); x.arc(CX, CY, R, 0, 7); x.stroke();
+  x.lineWidth = 6; x.strokeStyle = '#2c81ba'; x.beginPath(); x.arc(CX, CY, R - 14, 0, 7); x.stroke();
+  // barreaux de la piste (tournent)
+  x.strokeStyle = '#85c1e9'; x.lineWidth = 5;
+  for (let i = 0; i < 24; i++) { const b = a + i * Math.PI / 12;
+    x.beginPath(); x.moveTo(CX + Math.cos(b) * (R - 14), CY + Math.sin(b) * (R - 14)); x.lineTo(CX + Math.cos(b) * (R + 8), CY + Math.sin(b) * (R + 8)); x.stroke(); }
+  // rayons
+  x.strokeStyle = '#5dade2'; x.lineWidth = 7;
+  for (let i = 0; i < 8; i++) { const b = a + i * Math.PI / 4;
+    x.beginPath(); x.moveTo(CX, CY); x.lineTo(CX + Math.cos(b) * (R - 14), CY + Math.sin(b) * (R - 14)); x.stroke(); }
+  x.fillStyle = '#2c81ba'; x.beginPath(); x.arc(CX, CY, 20, 0, 7); x.fill();
+}
+function leg(px, py, ph, back) {
+  const dx = -Math.cos(ph) * 22, dy = Math.max(0, Math.sin(ph)) * -12; // levée : la patte avance ; au sol : elle pousse vers l'arrière, comme le bas de la roue
+  x.fillStyle = back ? '#d9863a' : '#f0a04b';
+  x.beginPath(); x.ellipse(px + dx, py + dy, 15, 11, 0, 0, 7); x.fill();
+  x.fillStyle = '#f5b7b1'; x.beginPath(); x.ellipse(px + dx + 10, py + dy + 4, 8, 5, 0, 0, 7); x.fill();
+}
+function hamster(t, k = 0) { // k : surprise (0 → 1) : gros yeux, grandes oreilles, bouche en O
+  const ph = t * 2 * Math.PI * 2;            // 2 foulées / s
+  const bob = Math.sin(ph * 2) * 4;
+  const hx = CX - 10, hy = CY + R - 92 + bob; // en bas de la roue
+  x.save();
+  x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.ellipse(hx, CY + R - 22, 95, 12, 0, 0, 7); x.fill();
+  leg(hx - 50, hy + 58, ph + Math.PI, true); leg(hx + 45, hy + 58, ph, true);
+  // queue
+  x.fillStyle = '#f0a04b'; x.beginPath(); x.ellipse(hx - 98, hy + 18, 12, 8, -0.5, 0, 7); x.fill();
+  // corps
+  x.fillStyle = '#f0a04b'; x.beginPath(); x.ellipse(hx, hy, 105, 72, 0, 0, 7); x.fill();
+  x.fillStyle = '#fff4e0'; x.beginPath(); x.ellipse(hx + 25, hy + 28, 70, 40, 0, 0, 7); x.fill();
+  // tête
+  const tx = hx + 85, ty = hy - 30;
+  x.fillStyle = '#f0a04b'; x.beginPath(); x.arc(tx, ty, 58, 0, 7); x.fill();
+  x.fillStyle = '#fff4e0'; x.beginPath(); x.ellipse(tx + 22, ty + 22, 38, 28, 0, 0, 7); x.fill();
+  // oreilles
+  for (const [ex, ey] of [[tx - 30 - 6 * k, ty - 48 - 10 * k], [tx + 12 + 2 * k, ty - 56 - 12 * k]]) {
+    x.fillStyle = '#e08e3a'; x.beginPath(); x.arc(ex, ey, 20 + 11 * k, 0, 7); x.fill();
+    x.fillStyle = '#f5b7b1'; x.beginPath(); x.arc(ex, ey, 11 + 7 * k, 0, 7); x.fill(); }
+  // œil (cligne de temps en temps)
+  const blink = k === 0 && (t % LOOP) > 2.9 && (t % LOOP) < 3.05;
+  if (blink) { x.fillStyle = '#2c2c2c'; x.fillRect(tx + 14, ty - 8, 20, 4); }
+  else {
+    if (k > 0) { x.fillStyle = '#fff'; x.strokeStyle = '#2c2c2c'; x.lineWidth = 2; x.beginPath(); x.arc(tx + 24, ty - 12 * k - 8, 11 + 11 * k, 0, 7); x.fill(); x.stroke(); }
+    x.fillStyle = '#2c2c2c'; x.beginPath(); x.arc(tx + 24 + 3 * k, ty - 8 - 12 * k, 11 - 2 * k, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(tx + 28 + 3 * k, ty - 12 - 12 * k, 4, 0, 7); x.fill(); }
+  // joues, nez, moustaches
+  x.fillStyle = 'rgba(255,120,120,.45)'; x.beginPath(); x.arc(tx + 8, ty + 18, 12, 0, 7); x.fill();
+  x.fillStyle = '#e75480'; x.beginPath(); x.arc(tx + 56, ty + 10, 7, 0, 7); x.fill();
+  x.strokeStyle = '#7a5230'; x.lineWidth = 2;
+  for (const k of [-1, 0, 1]) { x.beginPath(); x.moveTo(tx + 50, ty + 16); x.lineTo(tx + 85, ty + 14 + k * 10); x.stroke(); }
+  // sourire, ou bouche en O quand il est surpris
+  if (k < 0.5) { x.beginPath(); x.arc(tx + 46, ty + 24, 7, 0.2, 2.6); x.stroke(); }
+  else { x.fillStyle = '#7a2b2b'; x.beginPath(); x.ellipse(tx + 44, ty + 30, 6 * k, 9 * k, 0, 0, 7); x.fill(); }
+  // traits de vitesse derrière lui
+  if (k > 0) { x.strokeStyle = 'rgba(255,255,255,' + (0.85 * k) + ')'; x.lineWidth = 6; x.lineCap = 'round';
+    for (const [dy, l] of [[-40, 70], [-5, 95], [30, 60]]) { const o = (t * 600) % 40; x.beginPath(); x.moveTo(hx - 125 - o, hy + dy); x.lineTo(hx - 125 - o - l, hy + dy); x.stroke(); } x.lineCap = 'butt'; }
+  leg(hx - 40, hy + 62, ph, false); leg(hx + 55, hy + 62, ph + Math.PI, false);
+  x.restore();
+}
+/* 0-4 s : normal (boucle) ; 4-8 s : surpris. Le lecteur revient ensuite à la boucle normale (8 s ≡ 0 s : raccord parfait). */
+const easeBack = u => { const c = 2.2; u = Math.min(1, Math.max(0, u)); return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+function draw(t) {
+  bg();
+  // 4-7 s de vidéo = 1 s à l'écran en 3x : surprise qui saute (0,3 s), tient, puis se détend (dernières 0,6 s)
+  const u = t - 4, k = t < 4 ? 0 : u < 0.3 ? easeBack(u / 0.3) : u < 2.2 ? 1 : u < 3 ? 1 - (3 - 2 * ((u - 2.2) / 0.8)) * ((u - 2.2) / 0.8) ** 2 : 0;
+  wheel(t * 2 * Math.PI / LOOP);  // 1 tour par boucle, sens horaire : le bas de la roue part en arrière sous les pattes
+  hamster(t, k);
+}
+window.frame = t => { draw(t); return c.toDataURL('image/png'); };
+/* hamster seul, surpris, fond transparent (carte de fin de la démo) */
+window.portrait = () => { x.clearRect(0, 0, W, H); hamster(0.37, 1);
+  const o = document.createElement('canvas'); o.width = 540; o.height = 330; o.getContext('2d').drawImage(c, 230, 160, 540, 330, 0, 0, 540, 330);
+  return o.toDataURL('image/png'); };
+draw(0);
+</script></body></html>

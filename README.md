@@ -12,6 +12,8 @@ La version Chrome (Manifest V3) est dans le dossier [`chrome/`](chrome/), avec s
 
 ## Aperçu
 
+![Démo : le hamster passe de 1x à 3x](chrome/store/demo/speedallvideo-demo.gif)
+
 ![Grand affichage de la vitesse au changement](amo/screenshots/1-video-fr.png)
 
 | Badge sur la vidéo et menu | Réglages |

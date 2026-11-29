@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>HamsterTube</title>
+<style>
+*{box-sizing:border-box} html,body{margin:0;width:1280px;height:800px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:#fff}
+#stage{position:absolute;inset:0;transition:transform .9s cubic-bezier(.65,0,.35,1)}
+/* cadre de navigateur neutre */
+.tabs{height:40px;background:#dee1e6;display:flex;align-items:flex-end;padding-left:12px;gap:6px}
+.dots{display:flex;gap:8px;align-self:center;margin-right:14px}.dots i{width:12px;height:12px;border-radius:50%;display:block}
+.tab{height:32px;width:260px;background:#fff;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:#333}
+.tab .fav{width:16px;height:16px;border-radius:50%;background:#f0a04b;box-shadow:inset -4px -3px 0 #fff4e0}
+.tab .x{margin-left:auto;color:#777}
+.bar{height:44px;background:#fff;border-bottom:1px solid #e3e3e3;display:flex;align-items:center;gap:14px;padding:0 14px}
+.nav{color:#5f6368;font-size:18px;width:20px;text-align:center}
+.url{flex:1;height:32px;border-radius:16px;background:#f1f3f4;display:flex;align-items:center;padding:0 14px;font-size:14px;color:#202124;gap:8px}
+.url .lock{color:#5f6368;font-size:12px}
+.ext{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+
+.ext.on{background:#e8eaed}
+.puzzle,.prof,.menu{color:#5f6368;font-size:16px;width:24px;text-align:center}
+.prof{width:26px;height:26px;border-radius:50%;background:#8e7cc3;color:#fff;font-size:13px;line-height:26px}
+/* site */
+.site{position:absolute;top:84px;left:0;right:0;bottom:0;background:#fafafa}
+.head{height:56px;display:flex;align-items:center;padding:0 28px;gap:24px;border-bottom:1px solid #eee;background:#fff}
+.logo{font-weight:800;font-size:22px;color:#e67e22;display:flex;align-items:center;gap:8px}.logo b{color:#333}
+.search{width:420px;height:36px;border:1px solid #ddd;border-radius:18px;margin-left:120px;color:#999;font-size:14px;display:flex;align-items:center;padding-left:16px}
+#player{position:absolute;left:40px;top:80px;width:832px;height:468px;border-radius:12px;overflow:hidden;background:#000}
+#v{position:absolute;inset:0;width:832px;height:468px;object-fit:cover}
+#snap{position:absolute;inset:0;width:832px;height:468px;display:none}
+/* barre du lecteur */
+.ctl{position:absolute;left:0;right:0;bottom:0;height:58px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font-size:14px}
+.prog{position:absolute;left:16px;right:16px;top:12px;height:4px;background:rgba(255,255,255,.35);border-radius:2px}
+.prog .buf{position:absolute;left:0;top:0;bottom:0;width:55%;background:rgba(255,255,255,.45);border-radius:2px}
+#fill{position:absolute;left:0;top:0;bottom:0;width:20%;background:#ff6a2b;border-radius:2px}
+#knob{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#ff6a2b;left:20%}
+.row{position:absolute;left:12px;right:12px;bottom:8px;height:26px;display:flex;align-items:center;gap:16px}
+.row svg{width:22px;height:22px;fill:#fff}
+#time{font-variant-numeric:tabular-nums;opacity:.95}
+.sp{margin-left:auto;font-weight:700;border:1.5px solid rgba(255,255,255,.85);border-radius:6px;padding:1px 7px;font-size:13px;transition:background .3s}
+.sp.hot{background:#ff6a2b;border-color:#ff6a2b}
+.title{position:absolute;left:40px;top:562px;font-size:22px;font-weight:700;color:#222}
+.meta{position:absolute;left:40px;top:596px;font-size:14px;color:#666}
+.side{position:absolute;left:900px;top:80px;width:340px;display:flex;flex-direction:column;gap:14px}
+.sug{display:flex;gap:10px}.sug .th{width:150px;height:84px;border-radius:8px}.sug .tx{flex:1}.sug .tx i{display:block;height:11px;background:#e2e2e2;border-radius:5px;margin:6px 0}
+/* popup */
+#popup{position:absolute;top:80px;right:128px;width:340px;height:568px;border-radius:10px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.28);
+  clip-path:inset(0 0 100% 0);opacity:0;transition:clip-path .32s ease-out,opacity .2s;pointer-events:none}
+#popup.open{clip-path:inset(0 0 0 0);opacity:1}
+#popup img{position:absolute;inset:0;width:340px;height:568px}
+/* curseur */
+#cursor{position:absolute;left:640px;top:520px;width:22px;height:32px;z-index:50;pointer-events:none;transition:left .8s cubic-bezier(.45,0,.25,1),top .8s cubic-bezier(.45,0,.25,1)}
+#ring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid rgba(52,152,219,.9);opacity:0;z-index:49;pointer-events:none}
+#ring.go{animation:ring .45s ease-out}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
+/* carte de fin : couleurs du hamster, tout l'écran, « It's free! » en tampon */
+#end{position:absolute;inset:0;z-index:2147483647;overflow:hidden;opacity:0;transition:opacity .35s;pointer-events:none;color:#fff;
+  background:linear-gradient(120deg,#ff8a1f 0%,#ff4f6d 48%,#8a3ffc 100%)}
+#end.on{opacity:1}
+#end .stripes{position:absolute;inset:-200px;background:repeating-linear-gradient(-20deg,rgba(255,255,255,.09) 0 26px,transparent 26px 120px);animation:rush 1.2s linear infinite}
+@keyframes rush{to{transform:translateX(-128px)}}
+#end .txt{position:absolute;left:80px;top:110px;width:820px}
+#end .brand{display:flex;align-items:center;gap:26px;transform:translateX(-120%);transition:transform .55s cubic-bezier(.2,1.3,.4,1) .1s}
+#end .brand img{width:120px;height:120px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.3))}
+#end h1{font-size:108px;line-height:1;margin:0;font-weight:900;letter-spacing:-3px;text-shadow:0 6px 0 rgba(0,0,0,.15)}
+#end .tag{font-size:58px;font-weight:800;margin:34px 0 0;line-height:1.1;opacity:0;transform:translateY(30px);transition:all .45s ease-out .35s}
+#end .free{display:inline-block;margin-top:40px;font-size:120px;font-weight:900;color:#2b1a4a;background:#ffe14d;padding:6px 38px 12px;border-radius:28px;
+  box-shadow:0 10px 0 #e0a800,0 18px 30px rgba(0,0,0,.25);transform:rotate(-5deg) scale(0);transition:transform .5s cubic-bezier(.2,1.8,.4,1) .75s}
+#end .chips{margin-top:44px;display:flex;gap:16px;opacity:0;transition:opacity .4s 1.1s}
+#end .chips span{font-size:26px;font-weight:700;padding:8px 22px;border-radius:30px;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.6)}
+#end .ham{position:absolute;right:-30px;bottom:70px;width:700px;transform:translateX(130%);transition:transform .6s cubic-bezier(.2,1.2,.4,1) .25s}
+#end .ham img{width:700px;animation:bob .25s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+#end .ham i{position:absolute;height:12px;border-radius:6px;background:rgba(255,255,255,.85);animation:zip .35s linear infinite}
+@keyframes zip{from{transform:translateX(0);opacity:1}to{transform:translateX(-60px);opacity:0}}
+#end.on .brand{transform:none} #end.on .tag{opacity:1;transform:none} #end.on .free{transform:rotate(-5deg) scale(1)} #end.on .chips{opacity:1} #end.on .ham{transform:none}
+</style></head><body>
+<div id="stage">
+  <div class="tabs"><div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <div class="tab"><span class="fav"></span>Hammy's morning workout<span class="x">✕</span></div></div>
+  <div class="bar"><span class="nav">←</span><span class="nav">→</span><span class="nav">⟳</span>
+    <div class="url"><span class="lock">🔒</span>hamstertube.example/watch?v=wheel</div>
+    <span class="ext" id="ext"><canvas id="ico" width="40" height="40" style="width:20px;height:20px"></canvas></span><span class="puzzle">🧩</span><span class="prof">G</span><span class="menu">⋮</span></div>
+  <div class="site">
+    <div class="head"><div class="logo">🐹 <span>Hamster<b>Tube</b></span></div><div class="search">Search</div></div>
+    <div id="player"><video id="v" src="hamster.webm" autoplay muted playsinline></video>
+      <canvas id="snap" width="832" height="468"></canvas>
+      <div class="ctl"><div class="prog"><div class="buf"></div><div id="fill"></div><div id="knob"></div></div>
+        <div class="row"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12L18 18V6z" transform="scale(-1,1) translate(-24,0)"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7" stroke="#fff" stroke-width="2" fill="#fff"/></svg>
+          <span id="time">0:42 / 3:28</span>
+          <span class="sp" id="sp">1x</span>
+          <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.9 5.2l1.8 1.4-2 3.4-2.1-.8a7 7 0 0 1-1.8 1l-.3 2.3h-4l-.3-2.3a7 7 0 0 1-1.8-1l-2.1.8-2-3.4 1.8-1.4a7 7 0 0 1 0-2.1L3.4 9.8l2-3.4 2.1.8a7 7 0 0 1 1.8-1L9.6 4h4l.3 2.2a7 7 0 0 1 1.8 1l2.1-.8 2 3.4-1.8 1.4a7 7 0 0 1 0 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></div></div></div>
+    <div class="title">Hammy's morning workout</div>
+    <div class="meta">12,480 views · 2 days ago</div>
+    <div class="side">
+      <div class="sug"><div class="th" style="background:#f6c28b"></div><div class="tx"><i></i><i style="width:70%"></i><i style="width:45%"></i></div></div><div class="sug"><div class="th" style="background:#a9d6f5"></div><div class="tx"><i></i><i style="width:70%"></i><i style="width:45%"></i></div></div><div class="sug"><div class="th" style="background:#c8e6a0"></div><div class="tx"><i></i><i style="width:70%"></i><i style="width:45%"></i></div></div><div class="sug"><div class="th" style="background:#f5b7b1"></div><div class="tx"><i></i><i style="width:70%"></i><i style="width:45%"></i></div></div><div class="sug"><div class="th" style="background:#d7bde2"></div><div class="tx"><i></i><i style="width:70%"></i><i style="width:45%"></i></div></div>
+    </div>
+  </div>
+  <div id="popup"><img id="pimg" src=".popup-1x.png" alt=""></div>
+  <div id="ring"></div>
+  <svg id="cursor" viewBox="0 0 22 32"><path d="M1 1 L1 25 L7 19 L11 30 L15 28 L11 18 L19 18 Z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+</div>
+<div id="end"><div class="stripes"></div>
+  <div class="txt"><div class="brand"><img id="endico" src="/icon128.png" alt=""><h1>SpeedAllVideo</h1></div>
+    <div class="tag">Speed up all your videos</div>
+    <div class="free">It's free!</div>
+    <div class="chips"><span>Chrome</span><span>Firefox</span></div></div>
+  <div class="ham"><img src="hamster-fin.png" alt=""><i style="left:120px;top:190px;width:130px"></i><i style="left:90px;top:245px;width:170px;animation-delay:.12s"></i><i style="left:120px;top:300px;width:120px;animation-delay:.22s"></i></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const center = el => { const s = $('stage').style.transform; $('stage').style.transition = 'none'; $('stage').style.transform = '';
+  const r = el.getBoundingClientRect(); $('stage').style.transform = s; $('stage').offsetWidth; $('stage').style.transition = ''; return [r.left + r.width / 2, r.top + r.height / 2]; };
+/* icône de la barre : même dessin que background.js (drawIcon), vitesse au centre */
+function icon(label, id = 'ico') { const c = $(id), x = c.getContext('2d'), s = c.width, r = s * 0.15;
+  x.clearRect(0, 0, s, s); const box = () => { x.beginPath(); x.roundRect(1, 1, s - 2, s - 2, r); };
+  box(); x.fillStyle = '#1e1e1e'; x.fill(); box(); x.strokeStyle = '#fff'; x.lineWidth = s / 20; x.stroke();
+  x.font = 'bold ' + Math.round(s * (label.length > 2 ? 0.55 : 0.75)) + 'px sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, s / 2, s / 2 + 1); }
+icon('1x');
+/* fond de la carte de fin : dégradé en paliers de 10 px (aplats : le GIF se compresse bien mieux) */
+(function paliers() {
+  const st = [[0, [255, 138, 31]], [0.48, [255, 79, 109]], [1, [138, 63, 252]]], L = 1509, out = [];
+  const at = p => { let i = 0; while (p > st[i + 1][0]) i++; const [a, ca] = st[i], [b, cb] = st[i + 1], u = (p - a) / (b - a);
+    return 'rgb(' + ca.map((v, k) => Math.round(v + (cb[k] - v) * u)).join(',') + ')'; };
+  for (let y = 0; y < L; y += 10) { const c = at(Math.min(1, (y + 5) / L)); out.push(c + ' ' + y + 'px', c + ' ' + Math.min(L, y + 10) + 'px'); }
+  $('end').style.background = 'linear-gradient(120deg,' + out.join(',') + ')';
+})();
+/* boucles de la vidéo : 0-4 s normal ; 4-8 s hamster surpris, joué une fois de 4 à 7 s (1 s à l'écran en 3x) */
+let mode = 'normal', pos = 42, last = performance.now();
+const TOTAL = 208, fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+(function tick(now) {
+  const v = $('v');
+  if (v && v.isConnected) {
+    if (mode === 'normal' && v.currentTime >= 3.97) v.currentTime = 0;
+    if (mode === 'surpris' && v.currentTime >= 6.97) { mode = 'normal'; v.currentTime -= 4; } // fin de la surprise (7 s ≡ 3 s : raccord)
+    pos += (now - last) / 1000 * v.playbackRate;              // la barre avance à la VRAIE vitesse de la vidéo
+    const r = Math.round(v.playbackRate * 100) / 100, t = r + 'x';
+    if ($('sp').textContent !== t) { $('sp').textContent = t; $('sp').classList.toggle('hot', r !== 1); }
+  }
+  last = now;
+  $('time').textContent = fmt(pos) + ' / ' + fmt(TOTAL);
+  const p = (pos / TOTAL * 100) + '%'; $('fill').style.width = p; $('knob').style.left = p;
+  requestAnimationFrame(tick);
+})(performance.now());
+window.demo = {
+  icon,
+  moveTo(sel, dx = 0, dy = 0, ms = 800) { const [x, y] = typeof sel === 'string' ? center(document.querySelector(sel)) : sel;
+    const c = $('cursor'); c.style.transitionDuration = ms + 'ms'; c.style.left = (x + dx - 2) + 'px'; c.style.top = (y + dy - 2) + 'px'; },
+  click() { const c = $('cursor'), r = $('ring'); r.style.left = (parseFloat(c.style.left) + 2) + 'px'; r.style.top = (parseFloat(c.style.top) + 2) + 'px';
+    r.classList.remove('go'); r.offsetWidth; r.classList.add('go'); },
+  zoom(scale, sel) { const st = $('stage'); if (sel) { const [x, y] = center(document.querySelector(sel)); st.style.transformOrigin = x + 'px ' + y + 'px'; }
+    st.style.transform = scale === 1 ? '' : 'scale(' + scale + ')'; },
+  popup(open) { $('popup').classList.toggle('open', open); $('ext').classList.toggle('on', open); },
+  popup2x() { $('pimg').src = '.popup-2x.png'; },
+  surprise() { mode = 'surpris'; $('v').currentTime = 4; },
+  end() { const v = $('v'), s = $('snap'); s.getContext('2d').drawImage(v, 0, 0, 832, 468); s.style.display = 'block'; v.remove(); $('end').classList.add('on'); }
+};
+</script></body></html>
