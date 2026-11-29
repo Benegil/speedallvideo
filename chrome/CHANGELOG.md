@@ -4,6 +4,10 @@ All notable changes to SpeedAllVideo (derived from SpeedyVideo) will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-11-29
+### Corrigé
+- Permission `tabs` retirée du manifeste (refus Chrome Web Store « Purple Potassium » : permission demandée mais pas utilisée). `tabs.query`, `tabs.sendMessage` et `tabs.onCreated` n'en ont pas besoin : elle ne sert qu'à lire l'adresse et le titre des onglets, ce que l'extension ne fait pas.
+
 ## [1.3.0] - 2026-11-27
 ### Ajouté
 - **Engrenage** dans le popup, avant le haut-parleur : ouvre les paramètres de l'extension.

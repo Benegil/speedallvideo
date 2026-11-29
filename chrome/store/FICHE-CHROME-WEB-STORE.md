@@ -35,7 +35,7 @@ Features
 
 Podcasts: turn on the "Audio" option (off by default) to speed up the audio players of web pages too.
 
-Privacy: no data collected, no network access. Permissions are limited to "tabs" (to share the speed between tabs) and "storage" (to remember your settings).
+Privacy: no data collected, no network access. The only permission is "storage" (to remember your settings).
 
 Derived from SpeedyVideo (Lin Cheng), MIT licensed.
 ```
@@ -60,7 +60,7 @@ Fonctionnalités
 
 Podcasts : activez l'option « Audio » (désactivée par défaut) pour accélérer aussi les lecteurs audio des pages.
 
-Vie privée : aucune donnée collectée, aucune connexion réseau. Permissions limitées à « onglets » (partager la vitesse entre onglets) et « stockage » (mémoriser vos réglages).
+Vie privée : aucune donnée collectée, aucune connexion réseau. Seule permission : « stockage » (mémoriser vos réglages).
 
 Dérivée de SpeedyVideo (Lin Cheng), sous licence MIT.
 ```
@@ -84,11 +84,6 @@ Dérivée de SpeedyVideo (Lin Cheng), sous licence MIT.
 Change the playback speed of HTML5 videos (and optionally audio) on web pages, with the same speed applied across all tabs.
 ```
 
-**Justification — permission `tabs`**
-```
-Used to send the chosen speed to every open tab (chrome.tabs.query + chrome.tabs.sendMessage) and to apply it to newly created tabs. No tab URL or content is read or stored.
-```
-
 **Justification — permission `storage`**
 ```
 Stores the user's settings (current speed, speed step, keyboard shortcuts, display options) with chrome.storage.sync. Nothing else is stored.
@@ -103,7 +98,7 @@ Videos can be on any website, including embedded players in iframes, so the cont
 
 **Utilisation des données** : ne coche AUCUNE case de données collectées. Coche les trois certifications (pas de vente, pas d'usage hors objectif, pas d'évaluation de solvabilité).
 
-**URL des règles de confidentialité** : facultative ici (aucune donnée collectée). Si la console l'exige, utilise https://github.com/Benegil/speedallvideo#privacy (section à ajouter au README si besoin).
+**URL des règles de confidentialité** : obligatoire dans la console : https://github.com/Benegil/speedallvideo/blob/main/PRIVACY.md
 
 ---
 
