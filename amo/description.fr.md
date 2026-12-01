@@ -15,12 +15,14 @@ SpeedAllVideo règle la vitesse de n'importe quelle vidéo HTML5 de **0.25x à 4
 • La vitesse tient à l'épisode suivant
 • Fonctionne aussi dans les lecteurs intégrés (iframes), les lecteurs modernes (Shadow DOM) et en plein écran
 • Neutre à l'installation : rien n'est modifié tant que vous n'avez pas choisi de vitesse
-• Interface en français et en anglais
+• Interface en 12 langues : français, anglais, espagnol, allemand, italien, portugais (Brésil), néerlandais, polonais, russe, japonais, chinois simplifié et coréen
 
 🎧 *Podcasts : activez l'option « Audio » (désactivée par défaut) pour accélérer aussi les lecteurs audio des pages. Il est possible que ça fonctionne pour vos podcasts préférés : à vous de faire l'essai, et de nous le signaler dans les commentaires !*
 
 **Vie privée** : aucune donnée collectée, aucune connexion réseau. Permissions limitées à « onglets » (diffuser la vitesse) et « stockage » (mémoriser vos réglages).
 
 💡 *Une alternative légère à Video Speed Controller, Global Speed ou au réglage de vitesse d'Enhancer for YouTube, centrée sur une seule chose : la vitesse, partout.*
+
+🌐 *Aussi disponible pour Chrome et les navigateurs Chromium (Edge, Brave…) : [Chrome Web Store](https://chromewebstore.google.com/detail/jjceccjojookhjpjgfpkejggiangilok).*
 
 *Dérivée de SpeedyVideo (Lin Cheng), sous licence MIT.*
