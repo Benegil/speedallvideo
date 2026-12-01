@@ -109,6 +109,7 @@ Le lanceur (`tools/run-tests.mjs`) utilise Google Chrome ou Chromium installé (
 
 ```sh
 npm run build      # → dist/speedallvideo-chrome-<version>.zip (à envoyer sur le Chrome Web Store)
+python3 -I tools/cws-publish.py   # envoie le zip et le soumet à l'examen (API Chrome Web Store)
 ```
 
 La fiche du Store (descriptions, captures, image promo) est dans [`store/`](store/).

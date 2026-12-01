@@ -98,7 +98,7 @@ Videos can be on any website, including embedded players in iframes, so the cont
 
 **Utilisation des données** : ne coche AUCUNE case de données collectées. Coche les trois certifications (pas de vente, pas d'usage hors objectif, pas d'évaluation de solvabilité).
 
-**URL des règles de confidentialité** : obligatoire dans la console : https://github.com/Benegil/speedallvideo/blob/main/PRIVACY.md
+**URL des règles de confidentialité** : obligatoire dans la console : https://raw.githubusercontent.com/Benegil/speedallvideo/main/PRIVACY.md (le lien github.com/…/blob/… renvoie 503 aux robots : refus « Privacy policy link is not reachable » le 01/12/2026)
 
 ---
 
