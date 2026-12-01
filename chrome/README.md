@@ -25,7 +25,7 @@
 
 | Navigateur | Lien |
 |---|---|
-| **Chrome** (et navigateurs Chromium) | [Chrome Web Store](https://chromewebstore.google.com/detail/jjceccjojookhjpjgfpkejggiangilok) (lien actif dès la fin de l'examen par Google) |
+| **Chrome** (et navigateurs Chromium) | [Chrome Web Store](https://chromewebstore.google.com/detail/jjceccjojookhjpjgfpkejggiangilok) |
 | **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/speedallvideo/) |
 
 Ce dossier contient la version Chrome (Manifest V3). La version Firefox est à la [racine du dépôt](../).

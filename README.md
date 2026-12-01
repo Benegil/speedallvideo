@@ -25,7 +25,7 @@
 
 | Navigateur | Lien |
 |---|---|
-| **Chrome** (et navigateurs Chromium) | [Chrome Web Store](https://chromewebstore.google.com/detail/jjceccjojookhjpjgfpkejggiangilok) (lien actif dès la fin de l'examen par Google) |
+| **Chrome** (et navigateurs Chromium) | [Chrome Web Store](https://chromewebstore.google.com/detail/jjceccjojookhjpjgfpkejggiangilok) |
 | **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/speedallvideo/) |
 
 La version Chrome (Manifest V3) est dans [`chrome/`](chrome/), avec son propre README, ses tests et sa fiche Store.
