@@ -4,6 +4,15 @@ All notable changes to SpeedAllVideo (derived from SpeedyVideo) will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.5] - 2026-12-09
+### Ajouté
+- **Écrans tactiles** (Firefox pour Android, tablettes) : sur YouTube mobile, un bouton de vitesse s'insère dans la barre du lecteur, juste avant la roue des réglages. Même dessin que l'icône de la barre de Firefox (texte défilant au-delà de 2 caractères, ex : « 1.75x »). Un toucher ouvre la fenêtre de l'extension par-dessus la vidéo, à son échelle (plein écran compris) ; un toucher ailleurs la ferme. La carte « Raccourcis clavier » y est masquée.
+- Autres sites, sur écran tactile : pastille de vitesse en haut à gauche de la vidéo, affichée 3 s après un toucher, qui ouvre une barre 1x / 1.25x / 1.5x / 2x / 3x. Test : `test/touch-test.html`.
+
+### Modifié
+- Sur écran tactile, le badge permanent « Speed Nx » (en haut à droite) n'est plus affiché : il recouvrait les commandes de YouTube mobile. Le flash au changement de vitesse reste.
+- `popup.html` déclaré dans `web_accessible_resources` pour pouvoir l'afficher dans la page.
+
 ## [1.3.4] - 2026-12-09
 ### Ajouté
 - Firefox pour Android (tablettes, téléphones) : le manifeste déclare `gecko_android` (Firefox ≥ 120). Sans cette clé, addons.mozilla.org ne proposait l'extension que sur ordinateur.

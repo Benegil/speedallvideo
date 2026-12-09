@@ -1,6 +1,18 @@
 /* SpeedAllVideo — popup : vitesse courante, slider, presets, reset */
 document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
+
+    // Intégrée dans la page (bouton de YouTube mobile, cf. content.js) : la page
+    // ne peut pas lire notre taille, on la lui envoie.
+    if (location.hash === '#embed' && window.parent !== window) {
+        document.documentElement.classList.add('embed');
+        const send = () => {
+            const r = document.body.getBoundingClientRect(); // le corps, pas la fenêtre (qui a la taille du cadre)
+            parent.postMessage({ savPopupSize: [Math.ceil(r.width), Math.ceil(r.height)] }, '*');
+        };
+        new ResizeObserver(send).observe(document.body);
+        send();
+    }
     const speedEl = $('speed');
     const slider = $('slider');
     const status = $('status');

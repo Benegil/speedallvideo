@@ -90,6 +90,7 @@
     padding: 16px 14px;
   }
   .card + .card { margin-top: 12px; }
+  html.embed .keys-card { display: none; }
 
   .label {
     font-size: 12px;
@@ -241,8 +242,8 @@
   <div id="status"></div>
 </div>
 
-<!-- Carte raccourcis -->
-<div class="card">
+<!-- Carte raccourcis (masquée dans la page : pas de clavier sur tablette) -->
+<div class="card keys-card">
   <div class="label" data-i18n="shortcuts">Keyboard Shortcuts</div>
   <ul class="keys">
     <li class="key-item">

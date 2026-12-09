@@ -1,0 +1,120 @@
+<!doctype html><html lang="fr" data-sav-touch><head><meta charset="utf-8"><title>Test pastille tactile</title>
+<style>body{margin:0;width:1400px;background:#222;color:#eee;font-family:sans-serif}</style></head><body>
+<p>Écran tactile simulé (data-sav-touch) : pastille de vitesse en haut à gauche de la vidéo</p>
+<video id="v" src="video.mp4" width="900" height="506" muted autoplay loop></video>
+<ol id="results"></ol>
+<script>
+/* ================= Simulation de browser.* =================
+   Fidèle au comportement réel testé :
+   - le background est « froid » au démarrage (speed=1.0) et ne charge son
+     stockage qu'asynchronement, puis re-diffuse à tous les onglets ;
+   - storage.sync.set notifie onChanged (comme Firefox) ;
+   - runtime.sendMessage(msg, cb) répond via callback ET renvoie une Promise. */
+const store = { defaultSpeed: 1.0, speedStep: '0.25', forceOneX: false };
+const bgListeners = [];   // listeners du background SIMULÉ (ci-dessous)
+const tabListeners = [];  // listeners des « onglets » : content.js s'y enregistre
+let detMsgs = 0;          // messages setSpeed reçus avec fromDetection
+
+const bclamp = s => Math.min(4, Math.max(0.25, s));
+function broadcast() {
+    tabListeners.forEach(fn => fn({ action: 'setSpeed', speed: bg.speed }));
+}
+const bg = {
+    speed: 1.0, // froid : pas encore chargé le stockage (comme au rechargement d'extension)
+    handle(msg, cb) {
+        if (msg.action === 'setSpeed') {
+            this.speed = bclamp(msg.speed);
+            store.defaultSpeed = this.speed;
+            broadcast();
+        } else if (msg.action === 'getCurrentSpeed') {
+            cb && cb({ speed: this.speed });
+        }
+    },
+    /* Rechargement simulé : le background repart à 1.0 puis recharge son stockage. */
+    reload() {
+        this.speed = 1.0;
+        setTimeout(() => {
+            if (store.defaultSpeed) {
+                this.speed = bclamp(store.defaultSpeed);
+                broadcast();
+            }
+        }, 50);
+    }
+};
+
+const onChangedListeners = [];
+window.browser = {
+    storage: {
+        sync: {
+            get(keys) {
+                const out = {};
+                (Array.isArray(keys) ? keys : [keys]).forEach(k => { if (k in store) out[k] = store[k]; });
+                return Promise.resolve(out);
+            },
+            set(obj) {
+                const changes = {};
+                for (const k in obj) { store[k] = obj[k]; changes[k] = { newValue: obj[k] }; }
+                onChangedListeners.forEach(fn => fn(changes));
+                return Promise.resolve();
+            }
+        },
+        onChanged: { addListener(fn) { onChangedListeners.push(fn); } }
+    },
+    runtime: {
+        onMessage: { addListener(fn) { tabListeners.push(fn); } }, // content.js tourne dans un « onglet »
+        getURL(p) { return 'moz-extension://test/' + p; },
+        sendMessage(msg, cb) {
+            // Onglet → background : seuls les listeners du background sont appelés.
+            bgListeners.forEach(fn => fn(msg));
+            if (msg.action === 'setSpeed' && msg.fromDetection) detMsgs++;
+            cb && cb({ speed: bg.speed });
+            return Promise.resolve({ speed: bg.speed });
+        }
+    },
+    tabs: {
+        query() { return Promise.resolve([{ id: 1 }]); },
+        sendMessage(id, msg) { tabListeners.forEach(fn => fn(msg)); return Promise.resolve(); },
+        onCreated: { addListener() {} }
+    }
+};
+
+/* Le background « réel » est simulé par la même logique que background.js :
+   il écoute les messages, met à jour vitesse + stockage et re-diffuse. */
+bgListeners.push(msg => bg.handle(msg));
+store.defaultSpeed = 1.5;
+document.write('<script src="../content.js"><\/script>');
+</script>
+<script>
+(async () => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const ol = document.getElementById('results');
+    const add = (name, ok, d) => { const li = document.createElement('li'); li.textContent = `${name} — ${ok ? 'OK' : 'ÉCHEC'} (${d})`; ol.appendChild(li); };
+    await sleep(1200);
+    const v = document.getElementById('v');
+    const o = v._savOverlay, l = v._savLabel;
+    const p = o && o.querySelector('.sav-pill');
+    add('T1 — badge haut-droit masqué', !!l && l.classList.contains('sav-hidden'), l ? l.className : 'pas de label');
+    add('T2 — pastille créée, cachée au départ', !!p && !p.classList.contains('sav-on'), p ? p.className : 'absente');
+    if (!p) return;
+    const cur = p.querySelector('.sav-pill-cur');
+    add('T3 — affiche la vitesse courante', cur.textContent === '1.5x', cur.textContent);
+    const r = v.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    (document.elementFromPoint(x, y) || v).dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true }));
+    await sleep(300);
+    const pr = p.getBoundingClientRect(), orr = o.getBoundingClientRect();
+    add('T4 — toucher la vidéo la fait apparaître', p.classList.contains('sav-on'), p.className);
+    add('T5 — placée en haut à gauche', pr.left - orr.left < 20 && pr.top - orr.top < 20, `dx=${Math.round(pr.left - orr.left)} dy=${Math.round(pr.top - orr.top)}`);
+    cur.click();
+    await sleep(100);
+    add('T6 — toucher la pastille ouvre la barre', p.classList.contains('sav-open'), p.className);
+    p.querySelector('.sav-pill-bar button[data-speed="2"]').click();
+    await sleep(300);
+    add('T7 — choisir 2x règle la vidéo', Math.abs(v.playbackRate - 2) < 0.001 && store.defaultSpeed === 2, `rate=${v.playbackRate} mémorisé=${store.defaultSpeed}`);
+    add('T8 — barre refermée, texte à jour', !p.classList.contains('sav-open') && cur.textContent === '2x', `${p.className} / ${cur.textContent}`);
+    await sleep(3300);
+    add('T9 — disparaît après 3 s', !p.classList.contains('sav-on'), p.className);
+    const ps = getComputedStyle(p).pointerEvents;
+    add('T10 — cachée, elle laisse passer les touchers', ps === 'none', 'pointer-events=' + ps);
+})();
+</script></body></html>

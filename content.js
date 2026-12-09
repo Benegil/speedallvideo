@@ -13,6 +13,10 @@ let ready = false;    // stockage chargé : avant ça, on n'écrase rien (fix re
 let lastSet = 1.0;    // dernière vitesse posée par nous (anti-écho de la détection)
 let lastForced = null;// dernière vitesse du site lue pendant le forcage
 let neutral = true;   // aucune vitesse encore choisie (1re install) : on n'écrit RIEN sur les vidéos
+// Écran tactile (Firefox Android, tablettes) : une pastille de vitesse sur la vidéo
+// remplace le badge permanent (cf. « Pilotage tactile » en fin de fichier).
+// L'attribut data-sav-touch sert aux pages de test.
+const TOUCH = matchMedia('(pointer: coarse)').matches || document.documentElement.hasAttribute('data-sav-touch');
 
 const clamp = s => Math.min(MAX, Math.max(MIN, s));
 const round2 = s => Math.round(s * 100) / 100;
@@ -49,11 +53,16 @@ iv(() => {
     console.log('SpeedAllVideo : instance obsolète, désactivation');
     timers.forEach(clearInterval);
     subs.forEach(([t, type, fn]) => t.removeEventListener(type, fn));
+    document.querySelectorAll('.sav-ytbtn, .sav-ytmenu').forEach(el => {
+        if (el.getAttribute('data-sav-owner') === String(ME)) el.remove();
+    });
     document.querySelectorAll('.sav-overlay').forEach(el => { // ne supprime que ce qui est À CETTE instance
         if (el.getAttribute('data-sav-owner') === String(ME)) el.remove();
     });
-    const st = document.getElementById('sav-style');
-    if (st && st.getAttribute('data-sav-owner') === String(ME)) st.remove();
+    ['sav-style', 'sav-pill-style'].forEach(id => {
+        const st = document.getElementById(id);
+        if (st && st.getAttribute('data-sav-owner') === String(ME)) st.remove();
+    });
 }, 250);
 
 /* ---------- Styles des labels ---------- */
@@ -320,8 +329,8 @@ function globalBadge(spd) {
     const box = hasVideo ? null : findPlayer();
     let b = document.getElementById('sav-global');
 
-    // Option « badge permanent » désactivée : même le badge du lecteur se masque.
-    if (hideBadge) {
+    // Option « badge permanent » désactivée (ou écran tactile) : même le badge du lecteur se masque.
+    if (hideBadge || TOUCH) {
         if (b && b.style.display !== 'none') b.style.display = 'none';
         return;
     }
@@ -394,7 +403,9 @@ function setRate(v, s, reaffirm = false) {
 // le passage à visibility:hidden (le badge restait visible).
 function badgeState(v) {
     const l = v._savLabel;
-    if (l) l.classList.toggle('sav-hidden', hideBadge && !l.classList.contains('sav-flash'));
+    // Tactile : la pastille montre déjà la vitesse, et le coin haut-droit du badge
+    // recouvrait la roue des réglages de YouTube mobile.
+    if (l) l.classList.toggle('sav-hidden', (hideBadge || TOUCH) && !l.classList.contains('sav-flash'));
 }
 
 function endFlash(v) { // flash → badge permanent
@@ -424,6 +435,7 @@ function show(v, s, flash) { // badge d'une vidéo : visible selon l'option hide
         l.classList.add('sav-persistent');
     }
     badgeState(v);
+    if (TOUCH) { pillShow(v, s); ytSpeed(s); }
 }
 
 function apply(spd, flash = false) {
@@ -749,3 +761,278 @@ on(document, 'keydown', e => {
 on(document, 'visibilitychange', () => {
     if (!dead && !document.hidden) apply(force1x ? 1.0 : speed);
 });
+
+
+/* ---------- Pilotage tactile ----------
+   Sur tablette, changer de vitesse passait par menu ⋮ → Extensions → popup.
+   Ici : une pastille « 1.5x » en haut à GAUCHE de la vidéo (le haut-droit de
+   YouTube mobile porte lecture auto, sous-titres et réglages). Un toucher sur la
+   vidéo la fait apparaître 3 s ; un toucher sur la pastille ouvre la barre des
+   vitesses ; un toucher sur une vitesse l'applique. Masquée, elle laisse passer
+   les touchers (pointer-events: none) : le lecteur du site réagit normalement. */
+const PILL_SPEEDS = [1, 1.25, 1.5, 2, 3];
+const YT_SITE = /(^|\.)youtube\.com$/.test(location.hostname);
+const PILL_MS = 3000;       // pastille seule : disparaît après 3 s
+const PILL_OPEN_MS = 6000;  // barre ouverte : un peu plus de temps pour choisir
+
+if (TOUCH && !document.getElementById('sav-pill-style')) {
+    const st = document.createElement('style');
+    st.id = 'sav-pill-style';
+    st.setAttribute('data-sav-owner', String(ME));
+    st.textContent = `
+        .sav-pill { position: absolute; left: 8px; top: 8px; display: flex; gap: 6px;
+            align-items: center; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+        .sav-pill.sav-on { opacity: 1; pointer-events: auto; }
+        .sav-pill button { font: 600 15px system-ui, sans-serif; color: #fff; margin: 0;
+            background: rgba(0,0,0,.62); border: 1px solid rgba(255,255,255,.35);
+            border-radius: 17px; padding: 0 12px; min-width: 46px; height: 34px;
+            touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .sav-pill .sav-pill-bar { display: none; gap: 6px; }
+        .sav-pill.sav-open .sav-pill-bar { display: flex; }
+        .sav-pill button.sav-act { background: rgba(62,140,255,.9); border-color: rgba(255,255,255,.7); }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+}
+
+function pillOf(v) {
+    const o = overlayOf(v);
+    let p = o.querySelector('.sav-pill');
+    if (p) return p;
+    p = document.createElement('div');
+    p.className = 'sav-pill';
+    const cur = document.createElement('button');
+    cur.type = 'button';
+    cur.className = 'sav-pill-cur';
+    const bar = document.createElement('div');
+    bar.className = 'sav-pill-bar';
+    PILL_SPEEDS.forEach(n => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.speed = String(n);
+        b.textContent = n + 'x';
+        bar.appendChild(b);
+    });
+    p.append(cur, bar);
+    // Les touchers sur la pastille ne doivent pas atteindre la page (pause, plein écran…).
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t =>
+        p.addEventListener(t, e => e.stopPropagation()));
+    p.addEventListener('click', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b === cur) {
+            p.classList.toggle('sav-open');
+            pillReveal(v);
+            return;
+        }
+        pillPick(parseFloat(b.dataset.speed));
+        p.classList.remove('sav-open');
+        pillReveal(v);
+    });
+    o.appendChild(p);
+    return p;
+}
+
+function pillShow(v, s) { // met à jour le texte et la vitesse en surbrillance
+    if (!v._savOverlay) return;
+    const p = pillOf(v);
+    const t = s + 'x';
+    const cur = p.querySelector('.sav-pill-cur');
+    if (cur.textContent !== t) cur.textContent = t;
+    p.querySelectorAll('.sav-pill-bar button').forEach(b =>
+        b.classList.toggle('sav-act', Math.abs(parseFloat(b.dataset.speed) - s) < 0.001));
+}
+
+function pillReveal(v) {
+    if (YT_SITE) return; // YouTube : le bouton dans la barre du lecteur la remplace
+    const p = pillOf(v);
+    p.classList.add('sav-on');
+    clearTimeout(v._savPillTimer);
+    v._savPillTimer = setTimeout(() => p.classList.remove('sav-on', 'sav-open'),
+        p.classList.contains('sav-open') ? PILL_OPEN_MS : PILL_MS);
+}
+
+function pillPick(next) { // même chemin que les raccourcis clavier
+    next = clamp(next);
+    if ((soundFx || videoFullscreen()) && typeof blip === 'function') blip(next, force1x ? 1.0 : speed);
+    neutral = false;
+    speed = next;
+    browser.runtime.sendMessage({ action: 'setSpeed', speed: next }); // re-diffusé aux autres onglets
+    apply(next, true);
+}
+
+if (TOUCH) {
+    // Toucher DANS une vidéo (sur ses commandes aussi) : sa pastille apparaît.
+    on(document, 'pointerdown', e => {
+        if (dead || (e.target.closest && e.target.closest('.sav-pill'))) return;
+        allVideos().forEach(v => {
+            const o = v._savOverlay;
+            if (!o || o.style.display === 'none' || o.style.visibility === 'hidden') return;
+            const r = o.getBoundingClientRect();
+            if (r.width < 120 || r.height < 70) return; // vignettes : pas de pastille
+            if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) pillReveal(v);
+        });
+    }, true);
+}
+
+
+/* ---------- Bouton dans la barre de YouTube mobile ----------
+   m.youtube.com : un bouton « 1.5x » s'insère juste avant la roue des réglages,
+   dans .player-controls-top. Il apparaît et disparaît AVEC les commandes du
+   lecteur. Dessin identique à l'icône de la barre de Firefox (background.js) :
+   cadre arrondi, texte centré, ou défilant au-delà de 2 caractères (« 1.75x »).
+   Un toucher ouvre la vraie fenêtre de l'extension (popup.html) dans un cadre
+   posé sur la vidéo, à l'échelle de celle-ci ; un toucher ailleurs la ferme. */
+const YT_TOP = '.player-controls-top';
+let ytBtn = null, ytCanvas = null, ytLabel = '', ytPhase = 0, ytAnim = null;
+let ytMenu = null, ytMenuSize = [340, 480];
+
+function ytDraw() {
+    if (!ytCanvas) return;
+    const S = ytCanvas.width, k = S / 16, x = ytCanvas.getContext('2d');
+    const r = Math.max(2, Math.round(S * 0.15));
+    const box = () => {
+        x.beginPath();
+        if (x.roundRect) x.roundRect(k / 2, k / 2, S - k, S - k, r); else x.rect(k / 2, k / 2, S - k, S - k);
+    };
+    x.clearRect(0, 0, S, S);
+    box(); x.fillStyle = '#1e1e1e'; x.fill();
+    box(); x.strokeStyle = '#fff'; x.lineWidth = k; x.stroke();
+    x.font = `bold ${Math.max(4, S - 2 * k)}px sans-serif`;
+    const tw = x.measureText(ytLabel).width;
+    x.save(); box(); x.clip();
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    if (ytLabel.length <= 2) x.fillText(ytLabel, (S - tw) / 2, S / 2);
+    else {
+        const inner = S - 2 * k, period = tw + inner;
+        let px = inner - ((ytPhase * k) % period);
+        if (px < -tw) px += period;
+        x.fillText(ytLabel, px, S / 2);
+    }
+    x.restore();
+}
+
+function ytVisible() { // commandes du lecteur affichées ?
+    if (!ytBtn || !ytBtn.isConnected || document.hidden) return false;
+    const r = ytBtn.getBoundingClientRect();
+    if (r.width === 0) return false;
+    for (let a = ytBtn; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.opacity === '0' || cs.visibility === 'hidden' || cs.display === 'none') return false;
+    }
+    return true;
+}
+
+function ytSpeed(s) { // nouvelle vitesse affichée
+    const l = round2(s) + 'x';
+    if (l === ytLabel) return;
+    ytLabel = l;
+    ytDraw();
+    if (ytBtn) ytBtn.setAttribute('aria-label', 'SpeedAllVideo ' + l);
+    if (ytLabel.length > 2 && !ytAnim) ytAnim = iv(() => { // défilement, seulement quand on le voit
+        if (ytLabel.length <= 2) return;
+        if (!ytVisible()) return;
+        ytPhase += 1.4;
+        ytDraw();
+    }, 50);
+}
+
+function ytVideo() {
+    const box = ytBtn && ytBtn.closest('#player-container-id, #player, .player-container');
+    const v = box && box.querySelector('video');
+    return v || allVideos().find(visible) || null;
+}
+
+function ytCloseMenu() {
+    if (ytMenu) { ytMenu.remove(); ytMenu = null; }
+}
+
+/* Zone du lecteur à l'écran (plein écran compris). Le menu a son propre cadre
+   fixe : l'overlay du badge, calé sur la <video>, a une hauteur nulle en plein
+   écran sur YouTube mobile (le menu y était invisible). */
+function ytBox() {
+    const p = document.fullscreenElement || (ytBtn && ytBtn.closest('#player-container-id, .player-container')) || ytVideo();
+    const r = p ? p.getBoundingClientRect() : { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
+    const top = Math.max(0, r.top), left = Math.max(0, r.left);
+    return { top, left, W: Math.min(innerWidth, r.right) - left, H: Math.min(innerHeight, r.bottom) - top };
+}
+
+function ytFitMenu() {
+    if (!ytMenu) return;
+    if (ytMenu.parentNode !== host()) host().appendChild(ytMenu); // entrée/sortie du plein écran
+    const [w, h] = ytMenuSize, b = ytBox();
+    const k = Math.max(0.3, Math.min(1, (b.W - 12) / w, (b.H - 12) / h));
+    const f = ytMenu.firstChild;
+    f.style.width = w + 'px';
+    f.style.height = h + 'px';
+    ytMenu.style.width = w * k + 'px';
+    ytMenu.style.height = h * k + 'px';
+    ytMenu.style.left = b.left + (b.W - w * k) / 2 + 'px';
+    ytMenu.style.top = b.top + Math.max(0, (b.H - h * k) / 2) + 'px';
+    f.style.transform = `scale(${k})`;
+}
+
+function ytOpenMenu() {
+    ytCloseMenu();
+    ytMenu = document.createElement('div');
+    ytMenu.className = 'sav-ytmenu';
+    ytMenu.setAttribute('data-sav-owner', String(ME));
+    ytMenu.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:auto;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.6);';
+    const f = document.createElement('iframe');
+    f.src = browser.runtime.getURL('popup.html') + '#embed';
+    f.style.cssText = 'border:0;display:block;transform-origin:0 0;background:transparent;';
+    ytMenu.appendChild(f);
+    host().appendChild(ytMenu);
+    ytFitMenu();
+}
+
+function ytInsert() {
+    if (dead || window.top !== window) return;
+    const top = document.querySelector(YT_TOP);
+    if (!top || (ytBtn && ytBtn.isConnected && ytBtn.parentNode && top.contains(ytBtn))) return;
+    if (!ytBtn) {
+        ytBtn = document.createElement('button');
+        ytBtn.type = 'button';
+        ytBtn.className = 'sav-ytbtn';
+        ytBtn.setAttribute('data-sav-owner', String(ME));
+        ytBtn.style.cssText = 'width:48px;height:48px;padding:12px;margin:0;border:0;background:transparent;line-height:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
+        ytCanvas = document.createElement('canvas');
+        const px = Math.round(24 * (devicePixelRatio || 1));
+        ytCanvas.width = ytCanvas.height = px;
+        ytCanvas.style.cssText = 'width:24px;height:24px;display:block;pointer-events:none;';
+        ytBtn.appendChild(ytCanvas);
+        // Le lecteur ne doit pas voir ce toucher (il masquerait ses commandes ou mettrait en pause).
+        ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t =>
+            ytBtn.addEventListener(t, e => e.stopPropagation()));
+        ytBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            e.preventDefault();
+            if (ytMenu) ytCloseMenu(); else ytOpenMenu();
+        });
+        const l = ytLabel; ytLabel = ''; ytSpeed(l ? parseFloat(l) : (force1x ? 1 : speed));
+    }
+    const gear = top.querySelector('.player-settings-icon');
+    const slot = gear ? gear.closest(YT_TOP + ' > *') : null;
+    top.insertBefore(ytBtn, slot); // avant la roue (sinon à la fin)
+    ytDraw();
+}
+
+if (TOUCH && window.top === window) {
+    iv(ytInsert, 1000); // YouTube reconstruit son lecteur en naviguant
+    ytInsert();
+    // Taille réelle de la fenêtre (envoyée par popup.js en mode intégré)
+    const origin = new URL(browser.runtime.getURL('')).origin;
+    on(window, 'message', e => {
+        if (e.origin !== origin || !e.data || !Array.isArray(e.data.savPopupSize)) return;
+        ytMenuSize = e.data.savPopupSize;
+        ytFitMenu();
+    });
+    // Toucher hors de la fenêtre : on la ferme (ceux DANS le cadre n'arrivent pas ici).
+    on(document, 'pointerdown', e => {
+        if (ytMenu && !(e.target.closest && e.target.closest('.sav-ytbtn'))) ytCloseMenu();
+        if (YT_SITE) setTimeout(ytInsert, 60); // 1er toucher : YouTube crée sa barre, on s'y place aussitôt
+    }, true);
+    on(document, 'fullscreenchange', () => setTimeout(ytFitMenu, 300));
+    on(window, 'resize', () => ytFitMenu());
+}
