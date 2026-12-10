@@ -48,6 +48,9 @@ const page = await ctx.newPage();
 await page.goto(BASE + '/store/demo/demo.html'); await page.bringToFront();
 await page.waitForFunction(() => { const v = document.getElementById('v'); return v && v.readyState >= 3 && !v.paused; });
 await sleep(800);
+// 10/12/2026 : repartir de 0 au début du film. Le clic « 3x » arrive ~7,9 s plus tard, quand l'aller-retour
+// du hamster calme (8 s) revient sur la 1re image de la partie rapide : raccord sans saut.
+await page.evaluate(() => { document.getElementById('v').currentTime = 0; });
 const cdp = await ctx.newCDPSession(page);
 const FR = join(HERE, '.frames'); rmSync(FR, { recursive: true, force: true }); mkdirSync(FR);
 const frames = []; const marks = {};

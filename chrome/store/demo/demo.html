@@ -125,14 +125,15 @@ icon('1x');
   for (let y = 0; y < L; y += 10) { const c = at(Math.min(1, (y + 5) / L)); out.push(c + ' ' + y + 'px', c + ' ' + Math.min(L, y + 10) + 'px'); }
   $('end').style.background = 'linear-gradient(120deg,' + out.join(',') + ')';
 })();
-/* boucles de la vidéo : 0-4 s normal ; 4-8 s hamster surpris, joué une fois de 4 à 7 s (1 s à l'écran en 3x) */
+/* boucles de la vidéo (rendre-hamster-ia.sh, 10/12/2026) : 0-8 s hamster calme en aller-retour (revient sur
+   la 1re image de la partie rapide) ; 8-23 s hamster agité, ralenti 3x dans le fichier (vitesse d'origine en 3x) */
 let mode = 'normal', pos = 42, last = performance.now();
 const TOTAL = 208, fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 (function tick(now) {
   const v = $('v');
   if (v && v.isConnected) {
-    if (mode === 'normal' && v.currentTime >= 3.97) v.currentTime = 0;
-    if (mode === 'surpris' && v.currentTime >= 6.97) { mode = 'normal'; v.currentTime -= 4; } // fin de la surprise (7 s ≡ 3 s : raccord)
+    if (mode === 'normal' && v.currentTime >= 7.97) v.currentTime = 0;
+    if (mode === 'surpris' && v.currentTime >= 22.9) v.currentTime = 8;   // la partie rapide reboucle sur elle-même
     pos += (now - last) / 1000 * v.playbackRate;              // la barre avance à la VRAIE vitesse de la vidéo
     const r = Math.round(v.playbackRate * 100) / 100, t = r + 'x';
     if ($('sp').textContent !== t) { $('sp').textContent = t; $('sp').classList.toggle('hot', r !== 1); }
@@ -152,7 +153,7 @@ window.demo = {
     st.style.transform = scale === 1 ? '' : 'scale(' + scale + ')'; },
   popup(open) { $('popup').classList.toggle('open', open); $('ext').classList.toggle('on', open); },
   popup2x() { $('pimg').src = '.popup-2x.png'; },
-  surprise() { mode = 'surpris'; $('v').currentTime = 4; },
+  surprise() { mode = 'surpris'; $('v').currentTime = 8; },
   end() { const v = $('v'), s = $('snap'); s.getContext('2d').drawImage(v, 0, 0, 832, 468); s.style.display = 'block'; v.remove(); $('end').classList.add('on'); }
 };
 </script></body></html>
