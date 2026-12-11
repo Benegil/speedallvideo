@@ -4,6 +4,10 @@ All notable changes to SpeedAllVideo (derived from SpeedyVideo) will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.6] - 2026-12-11
+### Modifié
+- Réglages en français : « Pas de vitesse » devient « Incrément de vitesse » (plus clair : « pas réglable » se lisait comme « non réglable »).
+
 ## [1.3.5] - 2026-12-09
 ### Ajouté
 - **Écrans tactiles** (Firefox pour Android, tablettes) : sur YouTube mobile, un bouton de vitesse s'insère dans la barre du lecteur, juste avant la roue des réglages. Même dessin que l'icône de la barre de Firefox (texte défilant au-delà de 2 caractères, ex : « 1.75x »). Un toucher ouvre la fenêtre de l'extension par-dessus la vidéo, à son échelle (plein écran compris) ; un toucher ailleurs la ferme. La carte « Raccourcis clavier » y est masquée.
