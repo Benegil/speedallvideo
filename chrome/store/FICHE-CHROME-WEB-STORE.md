@@ -72,6 +72,8 @@ Dérivée de SpeedyVideo (Lin Cheng), sous licence MIT.
 | Langue | English (+ Français) |
 | Icône de la fiche (128×128) | `speedallvideo-chrome/icon128.png` |
 | Captures d'écran (1280×800) | `store/screenshots/1-video-en.png`, `2-popup-en.png`, `3-options-en.png` (versions `-fr` pour la fiche française) |
+| Capture bonus (1280×800) | `store/screenshots/4-fin-en.png` (PAS `demo/capture-fin.png` : « It's free! » = refus « Red Nickel » du 12/12/2026) |
+| Bannière (1400×560) | `store/banniere-1400x560.png` (source : `store/banniere.html`). Jamais « free », « new », « #1 », « premium », « recommended » sur une image |
 | Petite vignette promo (440×280) | `store/promo-440x280.png` |
 | Site web / Assistance | https://github.com/Benegil/speedallvideo (et `/issues` pour l'assistance) |
 
